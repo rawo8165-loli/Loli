@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>二次元角色私人資料庫</title>
+    <style>
+        :root {
+            --primary-color: #ff6b81;
+            --bg-overlay: rgba(0, 0, 0, 0.6);
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background: url('https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=1920') no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+            transition: background 0.5s ease;
+        }
+
+        .overlay {
+            background: var(--bg-overlay);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            padding: 20px;
+        }
+
+        .bg-changer {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 5px;
+            backdrop-filter: blur(5px);
+            z-index: 100;
+        }
+        
+        input[type="file"] {
+            background: rgba(255,255,255,0.8);
+            color: black;
+            padding: 8px;
+            border-radius: 5px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .section { display: none; text-align: center; max-width: 600px; width: 100%; }
+        .active { display: block; }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s, background 0.2s;
+            box-shadow: 0 4px 15px rgba(255, 107, 129, 0.4);
+        }
+        button:hover { transform: scale(1.05); background-color: #ff4757; }
+
+        .btn-secondary { background-color: #747d8c; box-shadow: 0 4px 15px rgba(116, 125, 140, 0.4); }
+        .btn-secondary:hover { background-color: #57606f; }
+
+        .form-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; margin-bottom: 5px; font-weight: bold;}
+        input[type="text"], input[type="number"], input[type="date"], textarea, select {
+            width: 100%; padding: 10px; border-radius: 5px; border: none; box-sizing: border-box;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+            text-align: left;
+        }
+        .char-images img {
+            width: 45%; margin: 2.5%; border-radius: 5px; max-height: 200px; object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay">
+        <div class="bg-changer">
+            <label style="font-size: 12px;">更換背景圖片：</label>
+            <input type="file" id="bgFile" accept="image/jpeg, image/png, image/jpg" onchange="changeBackground(this)">
+        </div>
+
+        <div id="sec-start" class="section active">
+            <h1>✨ 我的二次元角色資料庫 ✨</h1>
+            <p>歡迎來到專屬於你的本命收藏所</p>
+            <button onclick="navigateTo('sec-main')">開始按鈕</button>
+        </div>
+
+        <div id="sec-main" class="section">
+            <h2>請選擇操作</h2>
+            <button onclick="showBrowse()">瀏覽角色</button>
+            <button onclick="navigateTo('sec-add-main')">新增資料</button>
+        </div>
+
+        <div id="sec-browse" class="section">
+            <h2>🗂 分類瀏覽</h2>
+            <div id="category-list"></div>
+            <div id="character-list"></div>
+            <hr>
+            <button class="btn-secondary" onclick="navigateTo('sec-main')">返回主選單</button>
+        </div>
+
+        <div id="sec-add-main" class="section">
+            <h2>✨ 想要新增什麼呢？</h2>
+            <button onclick="navigateTo('sec-add-category')">新增分類</button>
+            <button onclick="showAddCharacterForm()">新增角色</button>
+            <hr>
+            <button class="btn-secondary" onclick="navigateTo('sec-main')">返回主選單</button>
+        </div>
+
+        <div id="sec-add-category" class="section">
+            <h2>📁 新增分類</h2>
+            <div class="form-group">
+                <label>分類名稱：</label>
+                <input type="text" id="new-cat-name" placeholder="例如：動漫作品名...">
+            </div>
+            <button onclick="saveCategory()">確定新增</button>
+            <button class="btn-secondary" onclick="navigateTo('sec-add-main')">返回</button>
+        </div>
+
+        <div id="sec-add-character" class="section">
+            <h2>📝 新增角色資料</h2>
+            <div class="form-group">
+                <label>選擇分類：</label>
+                <select id="char-category"></select>
+            </div>
+            <div class="form-group">
+                <label>角色姓名：</label>
+                <input type="text" id="char-name">
+            </div>
+            <div class="form-group">
+                <label>生日：</label>
+                <input type="date" id="char-birthday">
+            </div>
+            <div class="form-group">
+                <label>年齡：</label>
+                <input type="number" id="char-age">
+            </div>
+            <div class="form-group">
+                <label>介紹：</label>
+                <textarea id="char-intro" rows="4"></textarea>
+            </div>
+            <div class="form-group">
+                <label>上傳圖片 1：</label>
+                <input type="file" id="char-img1" accept="image/jpeg, image/png, image/jpg">
+            </div>
+            <div class="form-group">
+                <label>上傳圖片 2：</label>
+                <input type="file" id="char-img2" accept="image/jpeg, image/png, image/jpg">
+            </div>
+            <button onclick="saveCharacter()">儲存角色</button>
+            <button class="btn-secondary" onclick="navigateTo('sec-add-main')">返回</button>
+        </div>
+    </div>
+
+    <script>
+        // 【極致安全版初始化】確保任何錯誤都不會癱瘓網站
+        let database = { categories: ["預設分類"], characters: [] };
+        
+        try {
+            if (typeof window.localStorage !== 'undefined') {
+                let savedData = window.localStorage.getItem('animeDB');
+                if (savedData) database = JSON.parse(savedData);
+                
+                let savedBg = window.localStorage.getItem('animeBg');
+                if (savedBg) document.body.style.backgroundImage = `url('${savedBg}')`;
+            }
+        } catch (e) {
+            console.log("此設備阻擋了部分記憶功能，但網頁仍可操作。");
+        }
+
+        function saveToLocalStorage() {
+            try {
+                window.localStorage.setItem('animeDB', JSON.stringify(database));
+                return true;
+            } catch (e) {
+                alert('記憶體已滿！因為瀏覽器單機容量有限，請先刪除部分資料或重整。');
+                return false;
+            }
+        }
+
+        // 基本導覽功能
+        function navigateTo(sectionId) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        // 圖片處理引擎 (加入圖片格式不支援的錯誤處理)
+        function processImage(file) {
+            return new Promise((resolve) => {
+                if (!file) { resolve(''); return; }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        let width = img.width;
+                        let height = img.height;
+                        const max = 600; // 壓縮尺寸
+                        if (width > max) { height = Math.round((height * max) / width); width = max; }
+                        canvas.width = width; canvas.height = height;
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.6));
+                    };
+                    img.onerror = function() {
+                        alert("這張圖片格式無法顯示，請換一張截圖或照片！");
+                        resolve('');
+                    };
+                    img.src = e.target.result;
+                };
+                reader.onerror = function() { resolve(''); };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // 更換背景 (先用網址瞬間變更，再背後壓縮儲存)
+        async function changeBackground(input) {
+            const file = input.files[0];
+            if (file) {
+                // 1. 瞬間變更畫面（不會卡頓）
+                const tempUrl = URL.createObjectURL(file);
+                document.body.style.backgroundImage = `url('${tempUrl}')`;
+                
+                // 2. 背景偷偷壓縮並存檔
+                const base64 = await processImage(file);
+                if (base64) {
+                    try { window.localStorage.setItem('animeBg', base64); } catch(e){}
+                }
+            }
+        }
+
+        // 顯示分類瀏覽
+        function showBrowse() {
+            navigateTo('sec-browse');
+            const catListDiv = document.getElementById('category-list');
+            const charListDiv = document.getElementById('character-list');
+            catListDiv.innerHTML = '';
+            charListDiv.innerHTML = '';
+
+            database.categories.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.innerText = cat;
+                btn.className = 'btn-secondary';
+                btn.onclick = () => showCharactersInCategory(cat);
+                catListDiv.appendChild(btn);
+            });
+        }
+
+        function showCharactersInCategory(categoryName) {
+            const charListDiv = document.getElementById('character-list');
+            charListDiv.innerHTML = `<h3>📌 ${categoryName} 的角色列表</h3>`;
+            
+            const filtered = database.characters.filter(c => c.cat === categoryName);
+            if(filtered.length === 0) {
+                charListDiv.innerHTML += '<p>目前此分類下沒有角色。</p>';
+                return;
+            }
+
+            filtered.forEach(char => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <h3>${char.name}</h3>
+                    <p><b>生日：</b>${char.birthday || '未填'} | <b>年齡：</b>${char.age || '未填'} 歲</p>
+                    <p><b>介紹：</b>${char.intro || '無'}</p>
+                    <div class="char-images">
+                        ${char.img1 ? `<img src="${char.img1}">` : ''}
+                        ${char.img2 ? `<img src="${char.img2}">` : ''}
+                    </div>
+                `;
+                charListDiv.appendChild(card);
+            });
+        }
+
+        function showAddCharacterForm() {
+            navigateTo('sec-add-character');
+            const select = document.getElementById('char-category');
+            select.innerHTML = '';
+            database.categories.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat; opt.innerText = cat;
+                select.appendChild(opt);
+            });
+        }
+
+        function saveCategory() {
+            const name = document.getElementById('new-cat-name').value.trim();
+            if(!name) return alert('請輸入分類名稱！');
+            if(database.categories.includes(name)) return alert('此分類已存在！');
+            
+            database.categories.push(name);
+            saveToLocalStorage(); // 不管存檔成不成功都讓畫面繼續
+            alert('分類新增成功！');
+            document.getElementById('new-cat-name').value = '';
+            navigateTo('sec-add-main');
+        }
+
+        async function saveCharacter() {
+            const cat = document.getElementById('char-category').value;
+            const name = document.getElementById('char-name').value.trim();
+            if(!cat) return alert('請先建立分類！');
+            if(!name) return alert('請填寫角色姓名！');
+
+            // 處理圖片
+            const file1 = document.getElementById('char-img1').files[0];
+            const file2 = document.getElementById('char-img2').files[0];
+            const img1 = await processImage(file1);
+            const img2 = await processImage(file2);
+
+            const birthday = document.getElementById('char-birthday').value;
+            const age = document.getElementById('char-age').value;
+            const intro = document.getElementById('char-intro').value.trim();
+
+            database.characters.push({ cat, name, birthday, age, intro, img1, img2 });
+            
+            if(saveToLocalStorage()) {
+                alert(`角色「${name}」新增成功！`);
+                document.getElementById('char-name').value = '';
+                document.getElementById('char-birthday').value = '';
+                document.getElementById('char-age').value = '';
+                document.getElementById('char-intro').value = '';
+                document.getElementById('char-img1').value = '';
+                document.getElementById('char-img2').value = '';
+                navigateTo('sec-main');
+            } else {
+                database.characters.pop(); 
+            }
+        }
+    </script>
+</body>
+</html>
